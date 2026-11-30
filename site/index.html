@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131514"><title>San Diego Show Calendar</title>
+<link rel="stylesheet" href="./style.css"><script defer src="./calendar.js"></script><script defer src="./app.js"></script>
+</head><body>
+<header><div class="mast"><strong>Show Calendar</strong><span>San Diego, CA</span></div>
+<div class="hero"><div><p>Live music within 30 miles</p><h1>San Diego<br><em>show calendar.</em></h1></div></div></header>
+<main><aside><h2>Your artists</h2><label for="artists">Add one favorite artist per line.</label>
+<textarea id="artists" rows="6" placeholder="Artist names" spellcheck="false"></textarea>
+<p class="note" id="storage">Saved only in this browser.</p>
+<button type="button" id="import">Import artist list (.txt)</button>
+<input id="artist-file" type="file" accept=".txt,text/plain" hidden>
+<p id="import-status" class="note" role="status"></p>
+<label for="venue">Venue</label><select id="venue"><option value="">All venues</option></select>
+<details><summary>Calendar sources</summary><p id="sources"></p><p id="updated"></p></details></aside>
+<section aria-labelledby="shows"><div class="sectionhead"><h2 id="shows">Upcoming shows</h2><span id="count" role="status"></span></div>
+<div class="tabs" aria-label="Show filters"><button id="all" aria-pressed="true">All shows</button><button id="favorites" aria-pressed="false">My artists</button></div>
+<div id="results"></div><button id="more" hidden>Show more</button><noscript>Enable JavaScript to browse the calendar.</noscript></section></main>
+</body></html>
