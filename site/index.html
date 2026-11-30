@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#131514"><title>San Diego Show Calendar</title>
-<link rel="stylesheet" href="./style.css"><script defer src="./calendar.js"></script><script defer src="./app.js"></script>
+<link rel="stylesheet" href="./style.css"><script defer src="./calendar.js"></script><script defer src="./app.js"></script><script defer src="./sync.js"></script>
 </head><body>
 <header><div class="mast"><strong>Show Calendar</strong><span>San Diego, CA</span></div>
 <div class="hero"><div><p>Live music within 30 miles</p><h1>San Diego<br><em>show calendar.</em></h1></div></div></header>
@@ -12,6 +12,16 @@
 <button type="button" id="import">Import artist list (.txt)</button>
 <input id="artist-file" type="file" accept=".txt,text/plain" hidden>
 <p id="import-status" class="note" role="status"></p>
+<details id="sync-panel"><summary>Private sync</summary>
+<p>Connect this browser to your private favorites repository.</p>
+<form id="sync-form"><label for="sync-token">Fine-grained GitHub token</label>
+<input id="sync-token" type="password" required autocomplete="off" spellcheck="false">
+<p><a href="https://github.com/settings/personal-access-tokens/new?name=Concert+calendar&amp;contents=write" target="_blank" rel="noopener noreferrer">Create a token</a> and select only <b>concert-calendar-favorites</b> with Contents read and write access.</p>
+<label><input type="checkbox" id="remember-token"> Remember on this device</label>
+<button type="submit">Connect and merge favorites</button></form>
+<button type="button" id="disconnect" hidden>Disconnect</button></details>
+<button type="button" id="sync-now" hidden>Save and sync</button>
+<p id="sync-status" class="note" role="status"></p>
 <label for="venue">Venue</label><select id="venue"><option value="">All venues</option></select>
 <details><summary>Calendar sources</summary><p id="sources"></p><p id="updated"></p></details></aside>
 <section aria-labelledby="shows"><div class="sectionhead"><h2 id="shows">Upcoming shows</h2><span id="count" role="status"></span></div>
