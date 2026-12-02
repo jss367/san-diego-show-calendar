@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh Scout outings and submit new matches for the Omni digest
+After=omni.service
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory=%h/.local/opt/scout
+EnvironmentFile=%h/.config/scout/refresh.env
+ExecStart=%h/.local/opt/scout/.venv/bin/python refresh.py

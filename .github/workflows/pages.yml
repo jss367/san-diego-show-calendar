@@ -2,6 +2,11 @@ name: Refresh and publish show calendar
 on:
   push:
     branches: [main]
+    paths:
+      - site/**
+      - "*.py"
+      - requirements.txt
+      - .github/workflows/pages.yml
   workflow_dispatch:
   schedule:
     - cron: '17 13 * * *'
