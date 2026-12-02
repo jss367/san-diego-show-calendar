@@ -1,0 +1,11 @@
+[Unit]
+Description=Scout private events dashboard and Omni tools
+After=network.target
+[Service]
+WorkingDirectory=%h/.local/opt/scout
+EnvironmentFile=%h/.config/scout/service.env
+UMask=0077
+ExecStart=%h/.local/opt/scout/.venv/bin/python service.py
+Restart=on-failure
+[Install]
+WantedBy=default.target
