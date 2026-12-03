@@ -1,0 +1,19 @@
+{
+  "Atlanta": {
+    "timezone": "America/New_York",
+    "sources": [["AroundATL", "eventsignal", "https://aroundatl.events"]]
+  },
+  "Austin": {
+    "timezone": "America/Chicago",
+    "sources": [["Around Austin", "eventsignal", "https://aroundaustin.events"]]
+  },
+  "San Diego": {
+    "timezone": "America/Los_Angeles",
+    "legacy_occurrence_ids": true,
+    "series_aliases": ["wander the wetlands"],
+    "sources": [
+      ["AroundSD", "eventsignal", "https://aroundsd.events"],
+      ["UC San Diego", "localist", "https://calendar.ucsd.edu"]
+    ]
+  }
+}
