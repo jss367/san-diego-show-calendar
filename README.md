@@ -1,6 +1,6 @@
 # Scout
 
-[Scout](scout/README.md) is the private San Diego outings service for Omni. It stores interests on the owner’s Linux host, matches birding activities, and reports new outings to the daily digest.
+[Scout](scout/README.md) is a private local outings service for Omni. It monitors calendars in the city you select and stores interests on the owner’s Linux host, matches birding activities, and reports new outings to the daily digest.
 
 ## San Diego Show Calendar
 

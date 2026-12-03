@@ -6,11 +6,10 @@ import xml.etree.ElementTree as ET
 
 import requests
 from bs4 import BeautifulSoup
-from store import BIRD, db, events, now, outing
+from store import BIRD, db, events, now, outing, location, calendars
 
-BASE = "https://aroundsd.events"
 SESSION = requests.Session()
-SESSION.headers["User-Agent"] = "Scout/1.0 (personal San Diego event calendar)"
+SESSION.headers["User-Agent"] = "Scout/1.0 (personal event calendar)"
 
 
 def get(url, **params):
@@ -19,14 +18,14 @@ def get(url, **params):
     return response
 
 
-def around():
-    tree = ET.fromstring(get(BASE+"/sitemap.xml").content)
+def around(city, calendar, source, base):
+    tree = ET.fromstring(get(base+"/sitemap.xml").content)
     urls = {node.text for node in tree.findall(".//{*}loc") if node.text and
-            node.text.startswith(BASE+"/events/") and BIRD.search(node.text.replace("-"," "))}
-    browse = BeautifulSoup(get(BASE+"/browse").content, "html.parser")
+            node.text.startswith(base+"/events/") and BIRD.search(node.text.replace("-"," "))}
+    browse = BeautifulSoup(get(base+"/browse").content, "html.parser")
     for link in browse.select('a[href^="/events/"]'):
         if BIRD.search(link.get_text(" ", strip=True)):
-            urls.add(BASE+link["href"])
+            urls.add(base+link["href"])
     for url in sorted(urls):
         page = BeautifulSoup(get(url).content, "html.parser")
         for tag in page.select('script[type="application/ld+json"]'):
@@ -34,45 +33,54 @@ def around():
             for item in data if isinstance(data,list) else data.get("@graph",[data]):
                 if item.get("@type") != "Event" or "Cancelled" in item.get("eventStatus",""):
                     continue
-                yield outing("AroundSD", url, item.get("startDate"), (item.get("location") or {}).get("name",""),
+                yield outing(city, calendar, source, url, item.get("startDate"), (item.get("location") or {}).get("name",""),
                              item["name"], item.get("description",""))
 
 
-def ucsd():
+def localist(city, calendar, source, base):
     page = 1
     while page:
-        data = get("https://calendar.ucsd.edu/api/2/events", keyword="birding", days=90, pp=100, page=page).json()
+        data = get(base+"/api/2/events", keyword="birding", days=90, pp=100, page=page).json()
         for record in data["events"]:
             e = record["event"]
             if e.get("status") != "live":
                 continue
             for instance in e["event_instances"]:
-                yield outing("UC San Diego", e["localist_url"], instance["event_instance"]["start"],
+                yield outing(city, calendar, source, e["localist_url"], instance["event_instance"]["start"],
                              e.get("location_name") or "", e["title"], e.get("description_text") or "")
         page = data["page"].get("next_page")
 
 
 def refresh():
+    city = location()
+    if not city:
+        print("Select a location in Scout to start monitoring.")
+        return
+    calendar = calendars()[city]
+    readers = {"eventsignal": around, "localist": localist}
     successes = 0
-    for source, read in [("AroundSD",around),("UC San Diego",ucsd)]:
+    for source, kind, base in calendar["sources"]:
         try:
-            rows = [row for row in read() if row]
+            rows = [row for row in readers[kind](city, calendar, source, base.rstrip("/")) if row]
             with db() as con:
-                con.execute("DELETE FROM listings WHERE source=?", (source,))
-                con.executemany("INSERT OR REPLACE INTO listings VALUES(?,?,?,?,?,?,?)",rows)
+                con.execute("DELETE FROM listings WHERE source=? AND city=?", (source,city))
+                con.executemany("INSERT OR REPLACE INTO listings VALUES(?,?,?,?,?,?,?,?)",rows)
             status = f"{len(rows)} upcoming listings"
             successes += 1
         except (requests.RequestException, ValueError, KeyError, ET.ParseError) as error:
             status = f"Refresh failed ({type(error).__name__}); retaining last successful scan"
         with db() as con:
-            con.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?)", (source,now(),status))
+            con.execute("INSERT OR REPLACE INTO sources VALUES(?,?,?,?)", (source,now(),status,city))
         print(source, status, flush=True)
     if not successes:
         raise RuntimeError("All Scout sources failed")
-    for e in events():
+    for e in events(city):
         if not e["interests"] or e["state"] == "dismissed":
             continue
         with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            if con.execute("SELECT city FROM location").fetchone()[0] != city:
+                return
             if con.execute("SELECT 1 FROM delivered WHERE occurrence=?", (e["id"],)).fetchone():
                 continue
             payload = {"source":"scout","urgency":"digest","title":e["title"][:300],

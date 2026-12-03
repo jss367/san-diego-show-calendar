@@ -17,8 +17,14 @@ mcp = FastMCP("Scout", stateless_http=True, json_response=True)
 
 @mcp.tool()
 def set_interest(interest: str, enabled: bool = True) -> list[str]:
-    """Watch or remove a San Diego birding interest. Scout currently collects bird outings."""
+    """Watch or remove a birding interest for the selected location. Scout currently collects bird outings."""
     return store.interest(interest, enabled)
+
+
+@mcp.tool()
+def set_location(city: str) -> str:
+    """Select a home city for the dashboard and digest. get_dashboard lists configured cities."""
+    return store.set_location(city)
 
 
 @mcp.tool()
@@ -47,6 +53,8 @@ def esc(text):
 @mcp.custom_route("/", methods=["GET"])
 async def home(request):
     data = store.dashboard()
+    city = data["location"]
+    choices = "".join(f'<option {"selected" if name == city else ""}>{esc(name)}</option>' for name in data["available_locations"])
     rows = []
     for e in data["events"]:
         date = datetime.fromisoformat(e["starts"]).strftime("%a, %b %-d, %Y · %-I:%M %p")
@@ -54,7 +62,7 @@ async def home(request):
         buttons = ('<button name="state" value="">Restore</button>' if e["state"] == "dismissed" else
                    '<button name="state" value="">Unsave</button>' if e["state"] == "saved" else
                    '<button name="state" value="saved">Save</button><button name="state" value="dismissed">Dismiss</button>')
-        row = f"""<article><small>{esc(date)} Pacific</small><h3>{esc(e['title'])}</h3>
+        row = f"""<article><small>{esc(date)} local time</small><h3>{esc(e['title'])}</h3>
         <p>{esc(e['venue'])} · {esc(e['reason'])}</p><p>{links}</p>
         <form method="post" action="/state"><input type="hidden" name="id" value="{esc(e['id'])}">{buttons}</form></article>"""
         rows.append((e["state"],row))
@@ -64,13 +72,14 @@ async def home(request):
     terms = "".join(f'<form method="post" action="/interest"><input type="hidden" name="remove" value="{esc(t)}">{esc(t)} <button>Remove</button></form>' for t in data["interests"])
     sources = "".join(f"<li>{esc(s['name'])} · {esc(s['status'])} · {esc(s['checked'])}</li>" for s in data["sources"])
     return HTMLResponse(f"""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Scout · San Diego outings</title><style>
+    <title>Scout · Local outings</title><style>
     *{{box-sizing:border-box}}body{{margin:0;background:#f5f6ef;color:#1c332a;font:17px/1.5 system-ui,sans-serif}}
     header{{background:#194537;color:white;padding:2.5rem max(5vw,calc((100vw - 950px)/2))}}h1{{font: bold 4rem/1 Georgia;margin:0}}
     main{{max-width:1000px;margin:auto;padding:1rem 5vw 4rem}}article{{background:white;border-left:4px solid #638369;padding:1rem 1.4rem;margin:.8rem 0}}
     h2,h3,p{{margin:.55rem 0}}h2{{margin-top:1.8rem}}button,input{{font:inherit;padding:.35rem .7rem;margin:.25rem .25rem .25rem 0}}
     a{{color:#125c45}}small{{color:#40594d}}details{{margin-top:1.5rem}}</style>
-    <header><h1>Scout</h1>San Diego outings</header><main>
+    <header><h1>Scout</h1>{esc(city) if city else "Local outings"}</header><main>
+    <h2>Home location</h2><form method="post" action="/location"><label>City <select required name="city"><option value="">Choose a city</option>{choices}</select></label> <button>Save location</button></form>
     {section("Upcoming matches","","No upcoming matches for your interests.")}
     {section("Saved outings","saved","No saved outings yet.")}
     <details><summary>Dismissed outings</summary>{''.join(r for tag,r in rows if tag=='dismissed') or 'No dismissed outings.'}</details>
@@ -79,12 +88,15 @@ async def home(request):
     <details><summary>Calendar sources</summary><ul>{sources}</ul></details></main></html>""")
 
 
+@mcp.custom_route("/location", methods=["POST"])
 @mcp.custom_route("/interest", methods=["POST"])
 @mcp.custom_route("/state", methods=["POST"])
 async def change(request):
     fields = parse_qs((await request.body()).decode(), keep_blank_values=True)
     try:
-        if request.url.path == "/state":
+        if request.url.path == "/location":
+            store.set_location(fields["city"][0])
+        elif request.url.path == "/state":
             store.mark(fields["id"][0], fields["state"][0])
         elif "remove" in fields:
             store.interest(fields["remove"][0], False)
